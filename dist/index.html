@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LokalaAppar</title>
+<style>
+  :root { color-scheme: light dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    background: #f4efe4; color: #2b2a26;
+  }
+  @media (prefers-color-scheme: dark) { body { background: #1f1e1b; color: #eee9dd; } }
+  .lapp { max-width: 26rem; padding: 2rem; text-align: center; }
+  h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+  p { margin: .4rem 0; opacity: .8; }
+  button {
+    margin-top: 1rem; font: inherit; padding: .55rem 1.3rem;
+    border: 0; border-radius: .5rem; background: #3d6b45; color: #fff; cursor: pointer;
+  }
+  .dold { display: none; }
+</style>
+</head>
+<body>
+<div class="lapp">
+  <div id="laddar">
+    <h1>LokalaAppar</h1>
+    <p>Öppnar anslagstavlan …</p>
+  </div>
+  <div id="offline" class="dold">
+    <h1>Ingen anslutning</h1>
+    <p>LokalaAppar hämtar allt från lokalaappar.se och behöver internet.</p>
+    <p>Sidan öppnas av sig själv när datorn är uppkopplad igen.</p>
+    <button id="igen">Försök igen</button>
+  </div>
+</div>
+<script>
+  var STARTSIDA = "https://lokalaappar.se/";
+  function oppna() {
+    if (navigator.onLine) {
+      location.replace(STARTSIDA);
+    } else {
+      document.getElementById("laddar").className = "dold";
+      document.getElementById("offline").className = "";
+    }
+  }
+  window.addEventListener("online", oppna);
+  document.getElementById("igen").addEventListener("click", oppna);
+  oppna();
+</script>
+</body>
+</html>

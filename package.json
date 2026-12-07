@@ -1,0 +1,13 @@
+{
+  "name": "lokalaappar-mac",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "tauri": "tauri",
+    "ikoner": "tauri icon app-ikon.png",
+    "bygg": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.0"
+  }
+}

@@ -1,0 +1,81 @@
+name: Bygg LokalaAppar för Mac
+
+# Bygger programmet varje gång något skickas till main, och när man
+# trycker på "Run workflow" under fliken Actions.
+# En tagg som börjar med v (till exempel v0.1.0) gör dessutom en release
+# med .dmg-filen att ladda ned.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Rust för Apple Silicon och Intel
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Installera Tauri
+        run: npm ci || npm install
+
+      - name: Ikoner
+        run: |
+          if [ ! -f app-ikon.png ]; then
+            python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+            python3 ikon/rita-ikon.py
+          fi
+          npx tauri icon app-ikon.png -o src-tauri/icons
+
+      - name: Bygg (en .dmg som fungerar på alla Mac-datorer)
+        env:
+          # Frivilligt. Fyll i under Settings → Secrets and variables → Actions
+          # när det finns ett Apple Developer-konto. Utan dem blir programmet
+          # osignerat och Mac frågar en gång innan det öppnas.
+          CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SIGN_ID: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          A_ID: ${{ secrets.APPLE_ID }}
+          A_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          A_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$CERT" ]; then
+            export APPLE_CERTIFICATE="$CERT"
+            export APPLE_CERTIFICATE_PASSWORD="$CERT_PASSWORD"
+            export APPLE_SIGNING_IDENTITY="$SIGN_ID"
+          fi
+          if [ -n "$A_ID" ]; then
+            export APPLE_ID="$A_ID"
+            export APPLE_PASSWORD="$A_PASSWORD"
+            export APPLE_TEAM_ID="$A_TEAM"
+          fi
+          npx tauri build --target universal-apple-darwin
+
+      - name: Lägg .dmg-filen bland resultaten
+        uses: actions/upload-artifact@v4
+        with:
+          name: LokalaAppar-mac
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+      - name: Release (bara för taggar som v0.1.0)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg

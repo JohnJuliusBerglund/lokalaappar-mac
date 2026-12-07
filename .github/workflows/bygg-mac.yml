@@ -15,7 +15,9 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-latest
+    # macos-latest (Apple-chip) har haft lång kö hos GitHub. Intel-maskinen
+    # bygger samma .dmg som fungerar på alla Mac-datorer.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 

@@ -2,12 +2,11 @@ name: Bygg LokalaAppar för Mac
 
 # Bygger programmet varje gång något skickas till main, och när man
 # trycker på "Run workflow" under fliken Actions.
-# En tagg som börjar med v (till exempel v0.1.0) gör dessutom en release
-# med .dmg-filen att ladda ned.
+# Varje bygge på main lägger dessutom .dmg-filen i en release med appens versionsnummer
+# (från src-tauri/tauri.conf.json), som blir den senaste versionen att ladda ned.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -81,9 +80,17 @@ jobs:
           path: LokalaAppar-mac.dmg
           if-no-files-found: error
 
-      - name: Release (bara för taggar som v0.1.0)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Versionsnummer
+        id: version
+        run: echo "v=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Release med .dmg-filen
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.v }}
+          name: LokalaAppar för Mac ${{ steps.version.outputs.v }}
+          target_commitish: ${{ github.sha }}
           files: LokalaAppar-mac.dmg
           make_latest: true
+          overwrite_files: true

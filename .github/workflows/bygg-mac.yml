@@ -69,15 +69,21 @@ jobs:
           fi
           npx tauri build --target universal-apple-darwin
 
+      # Samma filnamn i varje version, så att länken på lokalaappar.se alltid fungerar:
+      # https://github.com/JohnJuliusBerglund/lokalaappar-mac/releases/latest/download/LokalaAppar-mac.dmg
+      - name: Döp .dmg-filen till LokalaAppar-mac.dmg
+        run: cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg LokalaAppar-mac.dmg
+
       - name: Lägg .dmg-filen bland resultaten
         uses: actions/upload-artifact@v4
         with:
           name: LokalaAppar-mac
-          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          path: LokalaAppar-mac.dmg
           if-no-files-found: error
 
       - name: Release (bara för taggar som v0.1.0)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          files: LokalaAppar-mac.dmg
+          make_latest: true
